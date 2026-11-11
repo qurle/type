@@ -1,0 +1,29 @@
+name: supabase-keepalive
+
+# Supabase pauses free projects after 7 days of inactivity.
+# This touches a dedicated row in `published` so the DB always has recent activity.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * 1,4" # Mondays and Thursdays (max gap 4 days)
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Touch keepalive note
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          with touched as (
+            update published
+            set modified = now()
+            where id = 'keepalive'
+            returning id
+          )
+          insert into published (id, content, author, client_id, modified)
+          select 'keepalive', '', 'keepalive', 'keepalive', now()
+          where not exists (select 1 from touched);
+          SQL
