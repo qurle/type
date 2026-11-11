@@ -16,7 +16,8 @@ jobs:
     steps:
       - name: Touch keepalive note
         run: |
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          # Pooler URLs end with ?supa=..., which libpq/psql rejects; drop the query string
+          psql "${SUPABASE_DB_URL%%\?*}" -v ON_ERROR_STOP=1 <<'SQL'
           with touched as (
             update published
             set modified = now()
